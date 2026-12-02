@@ -124,10 +124,10 @@ namespace ProbablyStolenMixer
             machine.ModifyTag(LiquidTag, s => s.Enable().SetString(Liquid.LIQUID_WATER));
             machine.ModifyTag(DoseTag, s => s.Enable().SetInt(10000));
             slider.onChanged += value => SetPercent((int)Math.Round(value * 10) * 100);
-            target.onSlotAddItemEndFunc += (_, __, ___) => Refresh();
-            source.onSlotAddItemEndFunc += (_, __, ___) => Refresh();
-            target.onSlotRemoveItemEndFunc += (_, __, ___) => Refresh();
-            source.onSlotRemoveItemEndFunc += (_, __, ___) => Refresh();
+            target.onSlotAddItemEndFunc += (_, __, ___) => Refresh(target);
+            source.onSlotAddItemEndFunc += (_, __, ___) => Refresh(source);
+            target.onSlotRemoveItemEndFunc += (_, __, ___) => Refresh(target);
+            source.onSlotRemoveItemEndFunc += (_, __, ___) => Refresh(source);
             machine.onLoaded += _ =>
             {
                 // Saves restore the old footprint after the factory runs; rebuild it once on load.
@@ -300,7 +300,7 @@ namespace ProbablyStolenMixer
             return L10n.Text("bottle_info", Number(total / 1000.0), Number(fraction, "0.000"));
         }
 
-        private void Refresh()
+        private void Refresh(GameSlotInventory changedBottleSlot = null)
         {
             if (machine == null) return;
             bool hadDetector = detectorAvailable;
@@ -344,10 +344,12 @@ namespace ProbablyStolenMixer
             machine.flavorText = L10n.Text("item_flavor");
             if (statusKey != null) Text(status, L10n.Text(statusKey, statusArgs));
             RefreshPreview(automatic);
-            if (layoutChanged)
+            if (layoutChanged || changedBottleSlot != null)
             {
-                // The native row uses each panel's last allocation as a minimum. Measure
-                // leaves first so the previous mode's spare space isn't counted as content.
+                // End callbacks see the new item, but the slot may still report its old size.
+                // The intake measures that cached size; it does not validate inventory children.
+                changedBottleSlot?.Validate();
+                // Drop the previous row allocation before measuring the updated content.
                 var row = (MachineryPanelRow)machine.contentWindow.childElement;
                 foreach (var panel in row.Panels) MeasureContent(panel);
                 row.Validate();
