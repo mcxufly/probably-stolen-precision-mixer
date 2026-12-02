@@ -6,6 +6,54 @@ using ProbablyStolenMixer;
 
 class Program
 {
+    static void VerifyComponentAmounts()
+    {
+        int cases = 0;
+        // With largest-remainder allocation the rare part can lose a microliter as volume rises.
+        var alabama = new[] { 5, 3, 1 };
+        if (WaterHelper.SplitProportionally(alabama, 4)[2] != 1 || WaterHelper.SplitProportionally(alabama, 5)[2] != 0)
+            throw new Exception("Native non-monotone fixture changed");
+        foreach (var source in new[] { new[] { 0, 7 }, new[] { 1, 1, 1 }, alabama, new[] { 1, 29, 30, 0 } })
+        {
+            int total = source.Sum();
+            var native = Enumerable.Range(0, total + 1).Select(v => WaterHelper.SplitProportionally(source, v)).ToArray();
+            for (int s = 0; s < source.Length; s++)
+            foreach (int step in new[] { 1, 2, 5, 10, 50, 1000 })
+            for (int capacity = 0; capacity <= total + 1; capacity++)
+            {
+                int limit = Math.Min(capacity, total);
+                var reachable = new bool[source[s] + 2];
+                for (int v = step; v <= limit; v += step) reachable[native[v][s]] = true;
+                const int current = 3;
+                for (int delta = -1; delta < reachable.Length; delta++)
+                {
+                    string error = ComponentAmountPlanner.Plan(current, current + delta, capacity, total, source[s], step,
+                        v => WaterHelper.SplitProportionally(source, v)[s], out int volume);
+                    bool ok = delta <= 0 || reachable[delta];
+                    if ((error == null) != ok || ((!ok || delta <= 0) && volume != 0))
+                        throw new Exception($"Native reachability: [{string.Join(",", source)}] idx={s} step={step} cap={capacity} delta={delta} volume={volume} error={error}");
+                    if (ok && delta > 0 && (volume <= 0 || volume > limit || volume % step != 0 || native[volume][s] != delta || native[volume].Sum() != volume || native[volume].Where((part, i) => part < 0 || part > source[i]).Any()))
+                        throw new Exception("Native component dose inexact or not conserved");
+                    cases++;
+                }
+            }
+        }
+        var stock = new[] { 25000, 75000 };
+        int Selected(int v) => WaterHelper.SplitProportionally(stock, v)[0];
+        if (ComponentAmountPlanner.Plan(2000, 5000, 12000, 100000, 25000, 1000, Selected, out int add) != null || add != 12000)
+            throw new Exception("2 mL to 5 mL from 25% source must pour 12 mL");
+        if (ComponentAmountPlanner.Plan(2000, 5000, 12000, 100000, 25000, 5000, Selected, out add) != "amount_step_limit" || add != 0)
+            throw new Exception("Off-grid component dose must not move liquid");
+        int probes = 0;
+        var trace = new[] { 1, int.MaxValue - 1 };
+        int Trace(int v) { probes++; return WaterHelper.SplitProportionally(trace, v)[0]; }
+        if (ComponentAmountPlanner.Plan(0, 1, 1234567, int.MaxValue, 1, 1, Trace, out add) != "amount_search_limit" || add != 0 || probes > 256)
+            throw new Exception("Large dilute searches must be bounded");
+        if (ComponentAmountPlanner.Plan(0, int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue, 1, v => v, out add) != null || add != int.MaxValue)
+            throw new Exception("Large component targets must not overflow");
+        Console.WriteLine($"Component amounts: {cases} native grid/capacity/goal cases plus mixed stock and int limits passed.");
+    }
+
     static int Main(string[] args)
     {
         var assembly = typeof(WaterHelper).Assembly;
@@ -66,6 +114,7 @@ class Program
         var tiny = WaterHelper.SplitProportionally(new[] { 2, 3 }, 3);
         if (tiny[0] != 1 || tiny[1] != 2 || tiny[0] / 4.0 != 0.25) throw new Exception("Tiny-volume rounding regression");
         Console.WriteLine("Tiny-volume rounding regression passed: 1uL + 3uL yields exactly 25%.");
+        VerifyComponentAmounts();
         string managed = Path.GetDirectoryName(assembly.Location)!;
         string game = "/data/SteamLibrary/steamapps/common/Probably Stolen/Probably Stolen_Data/Managed";
         var allowed = System.IO.Directory.GetFiles(game, "*.dll").Select(Path.GetFileNameWithoutExtension).ToArray();
@@ -124,7 +173,7 @@ class Program
             }
             if (!mod.MainModule.Types.Any(t => t.Name == "MixerPurchasePatch") || !mod.MainModule.Types.Any(t => t.Name == "MixerBulkPurchasePatch"))
                 throw new Exception("Direct and bulk purchase tracking patches are required");
-            Console.WriteLine("Dual-mode checks passed: manual planning has no chemical analysis calls; direct/bulk purchase hooks present.");
+            Console.WriteLine("Manual-mode isolation checks passed: manual planning has no chemical analysis calls; direct/bulk purchase hooks present.");
         }
         var scan = ModScanner.Scan(new[] { Path.Combine(folder, "ProbablyStolenMixer.dll") }, allowed, folder, false);
         Console.WriteLine("Scanner: " + scan.MethodsScanned + " methods; capabilities=" + string.Join(",", scan.Capabilities));

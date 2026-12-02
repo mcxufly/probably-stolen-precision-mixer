@@ -1,5 +1,5 @@
 item_name,精密配比机
-item_description,可定量加液；持有化学检测仪后可自动配比。化学模组可将计量步长从 10 mL 缩小至 1 µL。无需电池，博士每局最多出售一台。
+item_description,可定量加液；持有化学检测仪后可按比例配制或将指定成分补到目标体积。化学模组可将计量步长从 10 mL 缩小至 1 µL。无需电池，博士每局最多出售一台。
 item_flavor,让每一滴都恰到好处。
 decrease_percent,−{0}%
 increase_percent,+{0}%
@@ -11,7 +11,7 @@ mode_manual,定量加液
 mode_auto,自动配比
 switch_manual,改为定量加液
 switch_auto,改为自动配比
-detector_required,自动配比需要化学检测仪。
+detector_required,按比例配制和成分补足均需化学检测仪。
 dose_title,设置加入量（mL）
 dose_hint,实际加入量按计量步长向下取整。
 dose_invalid,请输入大于 0 且不超过 2147483.647 的数值，最多三位小数。
@@ -49,7 +49,7 @@ mix_complete,已加入 {0} mL，当前 {1}%\n偏差 {2} 个百分点
 empty_target,接收瓶为空，请先加入基液。
 empty_source,原料瓶为空或未放入。
 unreachable,此原料无法达到目标，请更换浓度合适的原料。
-insufficient_source,原料不足。请补充原料或减少接收瓶内的液体。
+insufficient_source,原料不足，请补充原料或调整目标。
 insufficient_capacity,接收瓶空间不足，请先倒出一些液体。
 invalid_bottle,瓶内成分或容量数据无效。
 spawn_machine,生成精密配比机
@@ -58,13 +58,27 @@ help_button,使用说明
 help_title,精密配比机：使用说明
 help_close,关闭
 help_manual,定量加液：设置加入量，再点「加入原料」。不检测成分或浓度，接收瓶可以为空。
-help_detector,自动配比：需持有化学检测仪，试纸和水质扫描器无效。失去检测仪后会切回定量加液。
+help_detector,持有化学检测仪时可切换：自动配比按百分比配制；成分补足按 mL 补到指定量（可用空瓶）。混合原料中的其他成分也会加入。失去检测仪后切回定量加液。
 help_dose,加入量向下取整：步长为 10 mL 时，设置 23 mL 只会加入 20 mL。原料或空间不足时不会转移任何液体。
 help_modules,0 至 4 个模组的加液步长依次为 10、5、1、0.1、0.001 mL。目标比例步长：0–1 个模组为 0.1 个百分点，2–3 个为 0.01，4 个为 0.001。模组装后不可拆，丢弃机器会一并失去。
 help_stock,博士每局限购一台，每日25%概率上架。同一天重进或读档不重抽；买后卖掉或丢弃不补货。旧版购买历史无法追溯。
 start_dose,加入原料
-switch_locked,自动配比需检测仪
-tip_dose,点击输入加入量。此步不会转移液体。
+switch_locked,其他模式需检测仪
+tip_dose,点击输入体积（mL），不会立即加液。
 tip_percent,点击输入目标成分的体积占比。此步不会配制。
-tip_step_dose,调整设定量；点击「加入原料」才会加液。
+tip_step_dose,按所示体积调整设定值，不会立即加液。
 tip_step_percent,按所示百分点调整目标；点击「按比例配制」才会加液。
+mode_amount,成分补足
+switch_amount,改为成分补足
+start_amount,补足成分
+amount_label,补至：{0} mL
+amount_title,设置成分目标量（mL）
+amount_hint,输入接收瓶中所选成分的最终体积，不是原料加入量。
+bottle_amount,总量 {0} mL\n所选成分 {1} mL
+amount_preview,将加原料 {0} mL\n所选成分补至 {1} mL
+amount_complete,已加原料 {0} mL\n所选成分现有 {1} mL
+amount_noop,所选成分已达到或超过目标，不再加液。
+amount_no_component,原料不含所选成分，请更换原料。
+amount_step_limit,当前步长无法正好补足。\n请调整目标或更换原料。
+amount_search_limit,原料过稀，未确认精确用量。\n请换浓一些的原料或腾出空间。
+select_component,请选择瓶中的一种成分。
