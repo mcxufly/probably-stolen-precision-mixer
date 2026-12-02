@@ -315,13 +315,15 @@ namespace ProbablyStolenMixer
             }
             bool automatic = Automatic;
             if (!automatic && (statusKey == "mix_complete" || statusKey == "percent_set" || statusKey == "amount_complete" || statusKey == "amount_noop")) Status(null);
+            bool showPercent = automatic && !AmountMode;
+            bool layoutChanged = componentDropdown.handler.gameObject.activeSelf != automatic
+                || percentControls.handler.gameObject.activeSelf != showPercent;
             componentDropdown.handler.gameObject.SetActive(automatic);
-            percentControls.handler.gameObject.SetActive(automatic && !AmountMode);
+            percentControls.handler.gameObject.SetActive(showPercent);
             volumeControls.handler.gameObject.SetActive(!automatic || AmountMode);
             Text(modeLabel, L10n.Text(AmountMode ? "mode_amount" : automatic ? "mode_auto" : "mode_manual"));
             if (detectorAvailable) modeButton.Enable(); else modeButton.Disable();
             controls.Validate();
-            int index = SelectedIndex;
             string sprite = MixerSprite.Key(target.childItem != null, source.childItem != null);
             if (machine.spritePath != sprite)
             {
@@ -337,6 +339,29 @@ namespace ProbablyStolenMixer
             machine.shortDescription = L10n.Text("item_description");
             machine.flavorText = L10n.Text("item_flavor");
             if (statusKey != null) Text(status, L10n.Text(statusKey, statusArgs));
+            RefreshPreview(automatic);
+            if (layoutChanged)
+            {
+                // The native row uses each panel's last allocation as a minimum. Measure
+                // leaves first so the previous mode's spare space isn't counted as content.
+                var row = (MachineryPanelRow)machine.contentWindow.childElement;
+                foreach (var panel in row.Panels) MeasureContent(panel);
+                row.Validate();
+            }
+        }
+
+        private static void MeasureContent(PixelElement element)
+        {
+            if (element is MachineryPanel panel) MeasureContent(panel.content);
+            if (element is MachineryStack stack)
+                foreach (var child in stack.elements) MeasureContent(child);
+            if (element is MachineryPanel || element is MachineryStack || element is MachineryIntake || element is MachineryText)
+                element.ResizePixels(0, 0);
+        }
+
+        private void RefreshPreview(bool automatic)
+        {
+            int index = SelectedIndex;
             if (!automatic)
             {
                 Text(targetInfo, ManualBottleInfo(target.childItem));
