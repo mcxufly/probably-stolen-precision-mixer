@@ -20,8 +20,9 @@ namespace ProbablyStolenMixer
         private MachineryStack percentControls;
         private MachineryStack volumeControls;
         private MachineryStack controls;
-        private MachineryButton modeButton;
-        private readonly MachineryText modeLabel = new MachineryText();
+        private enum Mode { FixedDose, Ratio, TopUp }
+        private MixerDropdown modeDropdown;
+        private readonly MachineryText modeLockHint = new MachineryText();
         private CustomUIWindow detectorDialog;
         private bool detectorAvailable;
         private readonly GameSlotInventory target = new GameSlotInventory(2, 3);
@@ -29,13 +30,13 @@ namespace ProbablyStolenMixer
         private readonly GameGridInventory modules = new GameGridInventory(4, 4);
         private readonly MachineryText metering = new MachineryText();
         private readonly MachineryText moduleHint = new MachineryText();
-        private ComponentDropdown componentDropdown;
+        private MixerDropdown componentDropdown;
         private readonly List<Liquid> componentChoices = new List<Liquid>();
         private readonly MachineryText targetInfo = new MachineryText();
         private readonly MachineryText sourceInfo = new MachineryText();
         private readonly MachineryText preview = new MachineryText();
         private readonly MachineryText status = new MachineryText();
-        private readonly MachinerySlider slider = new MachinerySlider(30f, ComponentDropdown.ControlWidth).SetRange(0f, 100f, 0.1f);
+        private readonly MachinerySlider slider = new MachinerySlider(30f, MixerDropdown.ControlWidth).SetRange(0f, 100f, 0.1f);
         private GameItem machine;
         private readonly List<Action> refreshLabels = new List<Action>();
         private string statusKey;
@@ -84,7 +85,8 @@ namespace ProbablyStolenMixer
         {
             target.mayInventoryAddItemFunc = (item, _) => AcceptBottle(item);
             source.mayInventoryAddItemFunc = (item, _) => AcceptBottle(item);
-            componentDropdown = new ComponentDropdown(SelectLiquid);
+            modeDropdown = new MixerDropdown("Mixer mode dropdown", SelectMode);
+            componentDropdown = new MixerDropdown("Mixer component dropdown", SelectLiquid);
             percentControls = MachineryStack.Vertical(slider, MachineryStack.Horizontal(
                 Button(() => L10n.Text("decrease_percent", StepText), () => ChangePercent(-1), "tip_step_percent"),
                 Button(() => L10n.Text("percent_label", TargetPercent.Format(Percent)), OpenPercentInput, "tip_percent"),
@@ -93,11 +95,10 @@ namespace ProbablyStolenMixer
                 Button(() => L10n.Text("decrease_dose", DoseStepText), () => ChangeDose(-1), "tip_step_dose"),
                 Button(() => L10n.Text(AmountMode ? "amount_label" : "dose_label", Number(VolumeSetting / 1000.0)), OpenDoseInput, "tip_dose"),
                 Button(() => L10n.Text("increase_dose", DoseStepText), () => ChangeDose(1), "tip_step_dose"));
-            modeButton = Button(() => L10n.Text(!detectorAvailable ? "switch_locked" : AmountMode ? "switch_manual" : Automatic ? "switch_amount" : "switch_auto"), ToggleMode);
             componentDropdown.handler.gameObject.SetActive(false);
             percentControls.handler.gameObject.SetActive(false);
             status.handler.gameObject.SetActive(false);
-            controls = MachineryStack.Vertical(MachineryStack.Horizontal(modeLabel, modeButton),
+            controls = MachineryStack.Vertical(modeDropdown, modeLockHint,
                 componentDropdown, percentControls, volumeControls, preview,
                 MachineryStack.Horizontal(Button(() => L10n.Text(AmountMode ? "start_amount" : Automatic ? "start_mix" : "start_dose"), Mix), Button("help_button", OpenHelp)), status);
             // Put readouts next to their bottles, preserving target/source/module save order.
@@ -168,14 +169,13 @@ namespace ProbablyStolenMixer
                 .AddButton(L10n.Text("help_close"), () => dialog?.Close()).Show();
         }
 
-        private void ToggleMode()
+        private void SelectMode(int index)
         {
-            Refresh();
-            if (!detectorAvailable) { Status("detector_required"); return; }
-            bool nextAmount = Automatic && !AmountMode;
-            bool nextAutomatic = !AmountMode;
-            machine.ModifyTag(AmountModeTag, state => state.Enable().SetBool(nextAmount));
-            machine.ModifyTag(AutomaticModeTag, state => state.Enable().SetBool(nextAutomatic));
+            var mode = (Mode)index;
+            if (mode != Mode.FixedDose && mode != Mode.Ratio && mode != Mode.TopUp) return;
+            if (mode != Mode.FixedDose && !DetectorAccess.HasScanner()) { Refresh(); return; }
+            machine.ModifyTag(AmountModeTag, state => state.Enable().SetBool(mode == Mode.TopUp));
+            machine.ModifyTag(AutomaticModeTag, state => state.Enable().SetBool(mode != Mode.FixedDose));
             detectorDialog?.Close(); detectorDialog = null;
             Status(null);
             Refresh();
@@ -316,13 +316,17 @@ namespace ProbablyStolenMixer
             bool automatic = Automatic;
             if (!automatic && (statusKey == "mix_complete" || statusKey == "percent_set" || statusKey == "amount_complete" || statusKey == "amount_noop")) Status(null);
             bool showPercent = automatic && !AmountMode;
-            bool layoutChanged = componentDropdown.handler.gameObject.activeSelf != automatic
+            bool layoutChanged = hadDetector != detectorAvailable || componentDropdown.handler.gameObject.activeSelf != automatic
                 || percentControls.handler.gameObject.activeSelf != showPercent;
             componentDropdown.handler.gameObject.SetActive(automatic);
             percentControls.handler.gameObject.SetActive(showPercent);
             volumeControls.handler.gameObject.SetActive(!automatic || AmountMode);
-            Text(modeLabel, L10n.Text(AmountMode ? "mode_amount" : automatic ? "mode_auto" : "mode_manual"));
-            if (detectorAvailable) modeButton.Enable(); else modeButton.Disable();
+            var modes = new List<string> { L10n.Text("mode_manual") };
+            if (detectorAvailable) { modes.Add(L10n.Text("mode_auto")); modes.Add(L10n.Text("mode_amount")); }
+            modeDropdown.SetOptions(modes, (int)(AmountMode ? Mode.TopUp : automatic ? Mode.Ratio : Mode.FixedDose));
+            modeDropdown.SetInteractable(detectorAvailable);
+            modeLockHint.handler.gameObject.SetActive(!detectorAvailable);
+            if (!detectorAvailable) Text(modeLockHint, L10n.Text("switch_locked"));
             controls.Validate();
             string sprite = MixerSprite.Key(target.childItem != null, source.childItem != null);
             if (machine.spritePath != sprite)

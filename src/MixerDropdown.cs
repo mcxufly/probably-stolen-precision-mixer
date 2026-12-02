@@ -10,7 +10,7 @@ using UnityEngine;
 namespace ProbablyStolenMixer
 {
     // Hosts the game's native TMP dropdown in a pixel-based machinery window.
-    internal sealed class ComponentDropdown : PixelElement
+    internal sealed class MixerDropdown : PixelElement
     {
         internal const int ControlWidth = 128;
         private readonly TMP_Dropdown dropdown;
@@ -23,9 +23,9 @@ namespace ProbablyStolenMixer
         public RectTransform rectTransform => handler.rectTransform;
         public TreeNodeRender inner => handler;
 
-        public ComponentDropdown(Action<int> onChanged)
+        public MixerDropdown(string name, Action<int> onChanged)
         {
-            handler = TreeNodeRender.Instantiate(this, "Mixer component dropdown");
+            handler = TreeNodeRender.Instantiate(this, name);
             handler.image.enabled = false;
             var prefab = CustomUIManager.Instance.GetPrefab(CustomUIManager.ElementKind.Dropdown, false);
             var control = UnityEngine.Object.Instantiate(prefab, rectTransform);
@@ -43,6 +43,8 @@ namespace ProbablyStolenMixer
             dropdownRect.localScale = new Vector3(0.5f, 0.5f, 1f);
             Validate();
         }
+
+        public void SetInteractable(bool enabled) => dropdown.interactable = enabled;
 
         public void SetOptions(List<string> options, int selected)
         {

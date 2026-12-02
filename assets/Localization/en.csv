@@ -9,8 +9,6 @@ panel_source,Source bottle
 panel_control,Controls
 mode_manual,Fixed dose
 mode_auto,Auto mix
-switch_manual,Use fixed dose
-switch_auto,Use auto mix
 detector_required,Ratio mixing and component top-up require a chemical scanner.
 dose_title,Set dose (mL)
 dose_hint,The dose rounds down to a whole number of steps.
@@ -58,7 +56,7 @@ help_button,Help
 help_title,Precision Mixer: Help
 help_close,Close
 help_manual,Fixed dose: set the amount and press Add liquid. No composition or concentration check. The receiving bottle may be empty.
-help_detector,A chemical scanner unlocks ratio mixing (%) and component top-up (final mL of one component; empty receiving bottle OK). Other components in the source pour in too. Losing the scanner restores fixed-dose mode.
+help_detector,Use the top dropdown to select a mode. A chemical scanner unlocks ratio mixing (%) and component top-up (final mL of one component; empty receiving bottle OK). Other components in the source pour in too. Losing the scanner restores fixed-dose mode.
 help_dose,Doses round down: with a 10 mL step a 23 mL dose adds 20 mL. No liquid moves if there is too little source liquid or too little space.
 help_modules,Dose steps for 0–4 modules: 10 / 5 / 1 / 0.1 / 0.001 mL. Target steps in percentage points: 0.1 (0–1 modules); 0.01 (2–3); 0.001 (4). Modules cannot be removed and are lost if you discard the machine.
 help_stock,Jackson: one purchase per run; 25% daily stock chance. Revisiting/reloading cannot reroll a day. No restock after sale/disposal. Old purchase history cannot be recovered.
@@ -69,7 +67,6 @@ tip_percent,Click to edit the target percentage by volume. No liquid moves yet.
 tip_step_dose,Adjust the setting by the indicated volume. No liquid moves yet.
 tip_step_percent,Adjust the target by the indicated percentage points. Press Mix to target to dispense.
 mode_amount,Component top-up
-switch_amount,Use top-up
 start_amount,Top up component
 amount_label,Top up to: {0} mL
 amount_title,Set final component amount (mL)
