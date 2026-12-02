@@ -176,21 +176,19 @@ namespace ProbablyStolenMixer
         private void OpenDoseInput()
         {
             if (CustomUIManager.Instance == null) return;
-            string value = Number(Dose / 1000.0);
             CustomUIWindow dialog = null;
             void Apply()
             {
-                if (!decimal.TryParse(value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal ml)
-                    || ml <= 0 || ml > int.MaxValue / 1000m || ml * 1000m != decimal.Truncate(ml * 1000m))
+                if (!ManualDosePlanner.TryParseMilliliters(dialog?.Get("dose")?.GetString(), out int microliters))
                 { dialog?.Get("error")?.SetText(L10n.Text("dose_invalid")); return; }
-                machine.ModifyTag(DoseTag, state => state.Enable().SetInt((int)(ml * 1000m)));
+                machine.ModifyTag(DoseTag, state => state.Enable().SetInt(microliters));
                 Refresh();
                 dialog?.Close();
             }
             dialog = CustomUIManager.Window(ModEntry.Id + ".dose", L10n.Text("dose_title"), CustomUIManager.LAYER_PAPER)
                 .UseMachineryStyle().SetSize(440, 240)
                 .AddLabel(L10n.Text("dose_hint"))
-                .AddInput("mL", value, id: "dose", onTyping: text => value = text)
+                .AddInput("mL", Number(Dose / 1000.0), id: "dose")
                 .AddLabel("", "error").AddButton(L10n.Text("apply"), Apply)
                 .AddButton(L10n.Text("cancel"), () => dialog?.Close()).Show();
         }

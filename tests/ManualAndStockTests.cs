@@ -6,6 +6,13 @@ public static class ManualAndStockTests
 {
     public static void Run()
     {
+        foreach (var (text, expected) in new[] { ("0.5", 500), (".5", 500), ("0．5", 500), ("0。5", 500),
+            ("0.050", 50), ("0.001", 1), ("1", 1000), ("2147483.647", int.MaxValue) })
+            Check(ManualDosePlanner.TryParseMilliliters(text, out int ul) && ul == expected, "manual input: " + text);
+        foreach (string invalid in new[] { "", "0", "-0.5", "0.0001", "0.5.1", "2147483.648" })
+            Check(!ManualDosePlanner.TryParseMilliliters(invalid, out _), "invalid manual input: " + invalid);
+        Check(ManualDosePlanner.Plan(0, 1000, 1000, 500, 2).Failure == ManualDoseFailure.BelowResolution, "0.5 mL at 1 mL resolution");
+        Check(ManualDosePlanner.Plan(0, 1000, 1000, 500, 3).Amount == 500, "0.5 mL at 0.1 mL resolution");
         int[] steps = { 10000, 5000, 1000, 100, 1 };
         for (int level = 0; level <= 4; level++)
         {
