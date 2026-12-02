@@ -1,72 +1,70 @@
 item_name,Precision Mixer
-item_description,"Manual dosing needs no analyzer; automatic concentration mixing requires an owned chemical scanner. Chemical modules improve dosing from 10 mL to 1 µL. No battery. Dr. Jackson sells at most one per run."
+item_description,Dispenses a set volume. A chemical scanner unlocks automatic mixing. Chemical modules reduce the dose step from 10 mL to 1 µL. No battery needed. Dr. Jackson sells at most one per run.
 item_flavor,Every drop in its proper place.
-enter_percent,Enter percentage (%)
-decrease_percent,-{0}%
+decrease_percent,−{0}%
 increase_percent,+{0}%
-refresh_preview,Refresh
-start_mix,Mix
-panel_target,Target bottle
+start_mix,Mix to target
+panel_target,Receiving bottle
 panel_source,Source bottle
-panel_control,Precision mixing
-initial_status,Insert two bottles and choose a mode.
-mode_manual,Mode: dosing only
-mode_auto,Mode: automatic concentration
-switch_manual,Switch to dosing only
-switch_auto,Switch to automatic concentration
-detector_required,Chemical scanner required for automatic mixing. Dosing only is available.
-detector_present,Chemical scanner available. Both modes are unlocked.
-enter_dose,Enter dose (mL)
-dose_title,Manual dose (mL)
-dose_hint,Dose is rounded DOWN to the current module step. No composition analysis.
-dose_invalid,Enter a positive mL amount with up to 3 decimals (max 2147483.647).
-dose_label,Requested dose: {0} mL
-decrease_dose,-1 dose step
-increase_dose,+1 dose step
-dose_too_small,Requested volume is below the dose step. Increase the dose or install modules.
-bottle_volume,{0}: {1} mL (composition not analyzed)
-manual_preview,Requested {1} mL / step {2} mL → actual {0} mL. No analysis.
-manual_complete,Transferred {0} mL. No concentration analysis.
-input_title,Target percentage (%)
-input_hint,Range: 0–100% | Current input step: {0}%
+panel_control,Controls
+mode_manual,Fixed dose
+mode_auto,Auto mix
+switch_manual,Use fixed dose
+switch_auto,Use auto mix
+detector_required,Auto mix requires a chemical scanner.
+dose_title,Set dose (mL)
+dose_hint,The dose rounds down to a whole number of steps.
+dose_invalid,Enter a positive amount up to 2147483.647 mL with at most three decimal places.
+dose_label,Dose: {0} mL
+decrease_dose,−{0} mL
+increase_dose,+{0} mL
+dose_too_small,Dose is less than one step.\nIncrease the dose or install modules.
+bottle_volume,{0} mL
+manual_preview,Will add {0} mL
+manual_complete,Added {0} mL.
+input_title,Set target (%)
+input_hint,Range: 0–100%. Step: {0} percentage points.
 input_placeholder,For example: 30 or 12.5
 input_invalid,Enter a number from 0 to 100 (e.g. 30 or 12.5).
-input_precision,Use multiples of {0}% with the installed modules.
+input_precision,Set the target in steps of {0} percentage points.
 apply,Apply
 cancel,Cancel
 percent_set,Target percentage set to {0}%.
-bottle_missing,{0}: not inserted
-bottle_info,"{0}: {1} mL, {2}%"
-target_label,Target
-source_label,Source
-component_label,Component: {0}
+bottle_missing,No bottle
+bottle_info,{0} mL\n{1}%
 percent_label,Target: {0}%
 preview_noop,Already at the target percentage.
-preview_transfer,Add {0} mL → {1}% ({2} pp)
+preview_transfer,Will add {0} mL → {1}%\nDeviation: {2} pp
 panel_modules,Chemical modules
-module_hint,Max 4. Locked after installation.
-metering,Modules {0}/4 | Dose step {1} mL
-metering_limit,Dose step too coarse to improve the mixture. Install chemical modules or use more fluid.
-missing_bottles,Insert a target bottle and a source bottle.
-unsupported_bottle,Use owned ordinary bottles; filter and wine containers are unsupported.
-precision_limit,Microliter precision cannot reach this target. Use more fluid.
-operation_failed,Cannot mix. See the preview for details.
+module_hint,Cannot remove
+metering,Installed: {0}/4\nStep: {1} mL
+metering_limit,Step too coarse to improve the mix.\nInstall modules or use more liquid.
+missing_bottles,Insert both bottles.
+unsupported_bottle,Use an owned liquid bottle.\nFilter and wine containers cannot be used.
+precision_limit,Microliter precision is not enough.\nUse more liquid.
+operation_failed,No liquid transferred.
 buy_first,Purchase this machine first.
 noop_status,Already at target. No fluid consumed.
-mix_complete,"Done: added {0} mL; {1}% ({2} pp)."
-empty_target,Target bottle is empty. Add some base fluid first.
+mix_complete,Added {0} mL. Now at {1}%.\nDeviation: {2} pp
+empty_target,Add base liquid to the receiving bottle.
 empty_source,Source bottle is empty or missing.
 unreachable,This source cannot reach the target. Use a suitable concentration.
-insufficient_source,Not enough source fluid. Refill or reduce the target volume.
-insufficient_capacity,Not enough target space. Transfer some fluid out first.
+insufficient_source,Not enough source liquid.\nRefill the source or use less base liquid.
+insufficient_capacity,Not enough space in the receiving bottle.
 invalid_bottle,Invalid bottle contents or capacity.
 spawn_machine,Spawn Precision Mixer
 loaded_message,Precision Mixer loaded. Available from Dr. Jackson.
 help_button,Help
 help_title,Precision Mixer: Help
 help_close,Close
-help_manual,Dosing only: enter mL manually. No composition or concentration analysis. Empty target bottles are allowed.
-help_detector,Automatic: requires an owned full chem_scanner. Test strips/aquascan do not qualify. Losing it forces dosing-only mode.
-help_dose,"Doses round DOWN to whole steps: at 10 mL resolution, 23 mL becomes 20 mL. Shortage or insufficient space never causes a partial transfer."
-help_modules,Dose steps (0–4 modules): 10 / 5 / 1 / 0.1 / 0.001 mL. Target steps: 0–1 modules: 0.1%; 2–3: 0.01%; 4: 0.001%. Modules lock on installation and are lost with the machine.
+help_manual,Fixed dose: set the amount and press Add liquid. No composition or concentration check. The receiving bottle may be empty.
+help_detector,Auto mix requires a chemical scanner. Test strips and water quality scanners do not count. Losing the chemical scanner switches the machine back to fixed dose.
+help_dose,Doses round down: with a 10 mL step a 23 mL dose adds 20 mL. No liquid moves if there is too little source liquid or too little space.
+help_modules,Dose steps for 0–4 modules: 10 / 5 / 1 / 0.1 / 0.001 mL. Target steps in percentage points: 0.1 (0–1 modules); 0.01 (2–3); 0.001 (4). Modules cannot be removed and are lost if you discard the machine.
 help_stock,Jackson: one purchase per run; 25% daily stock chance. Revisiting/reloading cannot reroll a day. No restock after sale/disposal. Old purchase history cannot be recovered.
+start_dose,Add liquid
+switch_locked,Scanner needed for auto mix
+tip_dose,Click to edit the dose. No liquid moves yet.
+tip_percent,Click to edit the target percentage by volume. No liquid moves yet.
+tip_step_dose,Adjust the dose. Press Add liquid to dispense it.
+tip_step_percent,Adjust the target by the indicated percentage points. Press Mix to target to dispense.

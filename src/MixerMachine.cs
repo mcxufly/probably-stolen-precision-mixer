@@ -20,8 +20,6 @@ namespace ProbablyStolenMixer
         private MachineryStack controls;
         private MachineryButton modeButton;
         private readonly MachineryText modeLabel = new MachineryText();
-        private readonly MachineryText detectorHint = new MachineryText();
-        private readonly MachineryText doseLabel = new MachineryText();
         private CustomUIWindow percentDialog;
         private bool detectorAvailable;
         private readonly GameSlotInventory target = new GameSlotInventory(2, 3);
@@ -29,30 +27,30 @@ namespace ProbablyStolenMixer
         private readonly GameGridInventory modules = new GameGridInventory(4, 4);
         private readonly MachineryText metering = new MachineryText();
         private readonly MachineryText moduleHint = new MachineryText();
-        private readonly MachineryText substance = new MachineryText();
         private ComponentDropdown componentDropdown;
         private readonly List<Liquid> componentChoices = new List<Liquid>();
-        private readonly MachineryText percentage = new MachineryText();
         private readonly MachineryText targetInfo = new MachineryText();
         private readonly MachineryText sourceInfo = new MachineryText();
         private readonly MachineryText preview = new MachineryText();
-        private readonly MachineryText status = new MachineryText(L10n.Text("initial_status"));
-        private readonly MachinerySlider slider = new MachinerySlider(30f, 180).SetRange(0f, 100f, 0.1f);
+        private readonly MachineryText status = new MachineryText();
+        private readonly MachinerySlider slider = new MachinerySlider(30f, ComponentDropdown.ControlWidth).SetRange(0f, 100f, 0.1f);
         private GameItem machine;
         private readonly List<Action> refreshLabels = new List<Action>();
-        private string statusKey = "initial_status";
+        private string statusKey;
         private object[] statusArgs = Array.Empty<object>();
 
         private MachineryButton Button(string key, Action action) => Button(() => L10n.Text(key), action);
 
-        private MachineryButton Button(Func<string> label, Action action)
+        private MachineryButton Button(Func<string> label, Action action, string tip = null)
         {
-            string previous = label();
-            var button = new MachineryButton(previous, action);
+            // Some captions depend on tags; read them after the machine has been built.
+            string previous = null;
+            var button = new MachineryButton("", action);
             refreshLabels.Add(() =>
             {
                 string current = label();
                 if (current != previous) { button.SetText(current); previous = current; }
+                if (tip != null) button.SetDescription(L10n.Text(tip));
             });
             return button;
         }
@@ -73,7 +71,9 @@ namespace ProbablyStolenMixer
         {
             statusKey = key;
             statusArgs = args;
-            Text(status, L10n.Text(key, args));
+            status.handler.gameObject.SetActive(key != null);
+            Text(status, key == null ? "" : L10n.Text(key, args));
+            controls.Validate();
         }
 
         public static GameItem Create() => new MixerMachine().Build();
@@ -83,20 +83,26 @@ namespace ProbablyStolenMixer
             target.mayInventoryAddItemFunc = (item, _) => AcceptBottle(item);
             source.mayInventoryAddItemFunc = (item, _) => AcceptBottle(item);
             componentDropdown = new ComponentDropdown(SelectLiquid);
-            automaticControls = MachineryStack.Vertical(substance, componentDropdown,
-                percentage, Button("enter_percent", OpenPercentInput), slider,
-                MachineryStack.Horizontal(Button(() => L10n.Text("decrease_percent", StepText), () => ChangePercent(-1)),
-                    Button(() => L10n.Text("increase_percent", StepText), () => ChangePercent(1))));
-            manualControls = MachineryStack.Vertical(doseLabel, Button("enter_dose", OpenDoseInput),
-                MachineryStack.Horizontal(Button("decrease_dose", () => ChangeDose(-1)), Button("increase_dose", () => ChangeDose(1))));
-            modeButton = new MachineryButton("", ToggleMode);
-            controls = MachineryStack.Vertical(modeLabel, modeButton, detectorHint, metering,
-                automaticControls, manualControls, targetInfo, sourceInfo, preview,
-                MachineryStack.Horizontal(Button("refresh_preview", Refresh), Button("start_mix", Mix), Button("help_button", OpenHelp)), status);
+            automaticControls = MachineryStack.Vertical(componentDropdown, slider, MachineryStack.Horizontal(
+                Button(() => L10n.Text("decrease_percent", StepText), () => ChangePercent(-1), "tip_step_percent"),
+                Button(() => L10n.Text("percent_label", TargetPercent.Format(Percent)), OpenPercentInput, "tip_percent"),
+                Button(() => L10n.Text("increase_percent", StepText), () => ChangePercent(1), "tip_step_percent")));
+            manualControls = MachineryStack.Horizontal(
+                Button(() => L10n.Text("decrease_dose", DoseStepText), () => ChangeDose(-1), "tip_step_dose"),
+                Button(() => L10n.Text("dose_label", Number(Dose / 1000.0)), OpenDoseInput, "tip_dose"),
+                Button(() => L10n.Text("increase_dose", DoseStepText), () => ChangeDose(1), "tip_step_dose"));
+            modeButton = Button(() => L10n.Text(!detectorAvailable ? "switch_locked" : Automatic ? "switch_manual" : "switch_auto"), ToggleMode);
+            automaticControls.handler.gameObject.SetActive(false);
+            status.handler.gameObject.SetActive(false);
+            controls = MachineryStack.Vertical(MachineryStack.Horizontal(modeLabel, modeButton),
+                automaticControls, manualControls, preview,
+                MachineryStack.Horizontal(Button(() => L10n.Text(Automatic ? "start_mix" : "start_dose"), Mix), Button("help_button", OpenHelp)), status);
+            // Put readouts next to their bottles, preserving target/source/module save order.
             var window = MachineHelper.CreateMachineryWindow(true,
-                Panel("panel_target", target, "target"),
-                Panel("panel_source", source, "source"), Panel("panel_control", controls, "control"),
-                Panel("panel_modules", MachineryStack.Vertical(new MachineryIntake(modules), moduleHint), "modules"));
+                Panel("panel_target", MachineryStack.Vertical(new MachineryIntake(target), targetInfo), "target"),
+                Panel("panel_source", MachineryStack.Vertical(new MachineryIntake(source), sourceInfo), "source"),
+                Panel("panel_control", controls, "control"),
+                Panel("panel_modules", MachineryStack.Vertical(new MachineryIntake(modules), metering, moduleHint), "modules"));
             machine = ItemDirectory.CreateEmptyItem().SetContentWindow(window)
                 .SetSpriteAndShapeFromMod(ModEntry.Id, "precision_mixer");
             machine.name = L10n.Text("item_name");
@@ -136,6 +142,7 @@ namespace ProbablyStolenMixer
 
         private int ModuleCount => modules.childItems.FindAll(item => item.IsTag(ModuleHelper.MODULE_TYPE_CHEM)).Count;
         private int Resolution => MeteredMixPlanner.ResolutionMicroliters(ModuleCount);
+        private string DoseStepText => Number(Resolution / 1000.0);
         private static string Deviation(double fraction, int percent) =>
             (fraction * 100 - percent / 1000.0).ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture);
 
@@ -162,7 +169,7 @@ namespace ProbablyStolenMixer
             if (!detectorAvailable) { Status("detector_required"); return; }
             bool enabled = !Automatic;
             machine.ModifyTag(AutomaticModeTag, state => state.Enable().SetBool(enabled));
-            Status("initial_status");
+            Status(null);
             Refresh();
         }
 
@@ -271,12 +278,12 @@ namespace ProbablyStolenMixer
         private static string Number(double value, string format = "0.###") => value.ToString(format, CultureInfo.InvariantCulture);
         private static void Text(MachineryText text, string value) { if (text.GetText() != value) text.SetText(value); }
 
-        private static string BottleInfo(string label, GameItem bottle, Liquid liquid)
+        private static string BottleInfo(GameItem bottle, Liquid liquid)
         {
-            if (bottle == null) return L10n.Text("bottle_missing", label);
+            if (bottle == null) return L10n.Text("bottle_missing");
             int total = WaterHelper.GetTotalVolume(bottle);
             double fraction = total > 0 ? Amount(bottle, liquid) * 100.0 / total : 0;
-            return L10n.Text("bottle_info", label, Number(total / 1000.0), Number(fraction, "0.000"));
+            return L10n.Text("bottle_info", Number(total / 1000.0), Number(fraction, "0.000"));
         }
 
         private void Refresh()
@@ -291,20 +298,15 @@ namespace ProbablyStolenMixer
                 if (hadDetector) { percentDialog?.Close(); percentDialog = null; Status("detector_required"); }
                 componentChoices.Clear();
                 componentDropdown.SetOptions(new List<string>(), 0);
-                Text(substance, "");
-                Text(percentage, "");
                 // Clear any prior diagnostic result rather than exposing stale analysis.
-                if (statusKey == "mix_complete" || statusKey == "percent_set") Status("initial_status");
+                if (statusKey == "mix_complete" || statusKey == "percent_set") Status(null);
             }
             bool automatic = Automatic;
-            if (!automatic && (statusKey == "mix_complete" || statusKey == "percent_set")) Status("initial_status");
+            if (!automatic && (statusKey == "mix_complete" || statusKey == "percent_set")) Status(null);
             automaticControls.handler.gameObject.SetActive(automatic);
             manualControls.handler.gameObject.SetActive(!automatic);
             Text(modeLabel, L10n.Text(automatic ? "mode_auto" : "mode_manual"));
-            modeButton.SetText(L10n.Text(automatic ? "switch_manual" : "switch_auto"));
             if (detectorAvailable) modeButton.Enable(); else modeButton.Disable();
-            Text(detectorHint, L10n.Text(detectorAvailable ? "detector_present" : "detector_required"));
-            Text(doseLabel, L10n.Text("dose_label", Number(Dose / 1000.0)));
             controls.Validate();
             int index = SelectedIndex;
             string sprite = MixerSprite.Key(target.childItem != null, source.childItem != null);
@@ -321,30 +323,28 @@ namespace ProbablyStolenMixer
             machine.name = L10n.Text("item_name");
             machine.shortDescription = L10n.Text("item_description");
             machine.flavorText = L10n.Text("item_flavor");
-            Text(status, L10n.Text(statusKey, statusArgs));
+            if (statusKey != null) Text(status, L10n.Text(statusKey, statusArgs));
             if (!automatic)
             {
-                Text(targetInfo, ManualBottleInfo(L10n.Text("target_label"), target.childItem));
-                Text(sourceInfo, ManualBottleInfo(L10n.Text("source_label"), source.childItem));
+                Text(targetInfo, ManualBottleInfo(target.childItem));
+                Text(sourceInfo, ManualBottleInfo(source.childItem));
                 if (TryManualPlan(out int dose, out string failure))
-                    Text(preview, L10n.Text("manual_preview", Number(dose / 1000.0), Number(Dose / 1000.0), Number(Resolution / 1000.0)));
+                    Text(preview, L10n.Text("manual_preview", Number(dose / 1000.0)));
                 else Text(preview, failure);
                 return;
             }
             if (index < 0) return;
             Liquid liquid = Liquid.Liquids[index];
-            Text(substance, L10n.Text("component_label", L10n.LiquidName(liquid)));
-            Text(percentage, L10n.Text("percent_label", TargetPercent.Format(Percent)));
-            Text(targetInfo, BottleInfo(L10n.Text("target_label"), target.childItem, liquid));
-            Text(sourceInfo, BottleInfo(L10n.Text("source_label"), source.childItem, liquid));
+            Text(targetInfo, BottleInfo(target.childItem, liquid));
+            Text(sourceInfo, BottleInfo(source.childItem, liquid));
             if (TryPlan(out int amount, out double fraction, out string reason))
                 Text(preview, amount == 0 ? L10n.Text("preview_noop") : L10n.Text("preview_transfer", Number(amount / 1000.0), Number(fraction * 100, "0.000"), Deviation(fraction, Percent)));
             else Text(preview, reason);
         }
 
-        private static string ManualBottleInfo(string label, GameItem bottle) => bottle == null
-            ? L10n.Text("bottle_missing", label)
-            : L10n.Text("bottle_volume", label, Number(WaterHelper.GetTotalVolume(bottle) / 1000.0));
+        private static string ManualBottleInfo(GameItem bottle) => bottle == null
+            ? L10n.Text("bottle_missing")
+            : L10n.Text("bottle_volume", Number(WaterHelper.GetTotalVolume(bottle) / 1000.0));
 
         private bool TryManualPlan(out int amount, out string reason)
         {

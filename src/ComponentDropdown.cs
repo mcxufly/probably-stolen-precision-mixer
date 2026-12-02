@@ -12,11 +12,12 @@ namespace ProbablyStolenMixer
     // Hosts the game's native TMP dropdown in a pixel-based machinery window.
     internal sealed class ComponentDropdown : PixelElement
     {
+        internal const int ControlWidth = 128;
         private readonly TMP_Dropdown dropdown;
         private readonly RectTransform dropdownRect;
         private readonly List<string> labels = new List<string>();
         public bool canResize => false;
-        public int widthPixels { get; private set; } = 180;
+        public int widthPixels { get; private set; } = ControlWidth;
         public int heightPixels => 18;
         public TreeNodeRender handler { get; }
         public RectTransform rectTransform => handler.rectTransform;
@@ -65,7 +66,7 @@ namespace ProbablyStolenMixer
             dropdownRect.sizeDelta = new Vector2(widthPixels * 2, heightPixels * 2);
         }
 
-        public void ResizePixels(int width, int height) { widthPixels = Math.Max(180, width); Validate(); }
+        public void ResizePixels(int width, int height) { widthPixels = Math.Max(ControlWidth, width); Validate(); }
         public bool Attach(PixelElement element) => false;
         public bool Detach(PixelElement element) => false;
         public int WidthPixelsClamp(int width) => widthPixels;
