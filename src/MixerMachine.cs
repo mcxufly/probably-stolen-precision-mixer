@@ -10,7 +10,8 @@ namespace ProbablyStolenMixer
 {
     public sealed class MixerMachine
     {
-        private const string PercentTag = "XUFLY_MIX_PERCENT_TENTHS";
+        private const string LegacyPercentTag = "XUFLY_MIX_PERCENT_TENTHS";
+        private const string PercentTag = "XUFLY_MIX_PERCENT_THOUSANDTHS";
         private const string LiquidTag = "XUFLY_MIX_LIQUID";
         private const string AutomaticModeTag = "XUFLY_MIX_AUTOMATIC";
         private const string DoseTag = "XUFLY_MIX_DOSE_UL";
@@ -42,13 +43,15 @@ namespace ProbablyStolenMixer
         private string statusKey = "initial_status";
         private object[] statusArgs = Array.Empty<object>();
 
-        private MachineryButton Button(string key, Action action)
+        private MachineryButton Button(string key, Action action) => Button(() => L10n.Text(key), action);
+
+        private MachineryButton Button(Func<string> label, Action action)
         {
-            var button = new MachineryButton(L10n.Text(key), action);
-            string previous = L10n.Text(key);
+            string previous = label();
+            var button = new MachineryButton(previous, action);
             refreshLabels.Add(() =>
             {
-                string current = L10n.Text(key);
+                string current = label();
                 if (current != previous) { button.SetText(current); previous = current; }
             });
             return button;
@@ -82,7 +85,8 @@ namespace ProbablyStolenMixer
             componentDropdown = new ComponentDropdown(SelectLiquid);
             automaticControls = MachineryStack.Vertical(substance, componentDropdown,
                 percentage, Button("enter_percent", OpenPercentInput), slider,
-                MachineryStack.Horizontal(Button("decrease_percent", () => ChangePercent(-1)), Button("increase_percent", () => ChangePercent(1))));
+                MachineryStack.Horizontal(Button(() => L10n.Text("decrease_percent", StepText), () => ChangePercent(-1)),
+                    Button(() => L10n.Text("increase_percent", StepText), () => ChangePercent(1))));
             manualControls = MachineryStack.Vertical(doseLabel, Button("enter_dose", OpenDoseInput),
                 MachineryStack.Horizontal(Button("decrease_dose", () => ChangeDose(-1)), Button("increase_dose", () => ChangeDose(1))));
             modeButton = new MachineryButton("", ToggleMode);
@@ -107,10 +111,9 @@ namespace ProbablyStolenMixer
                 && item.IsTag(ModuleHelper.MODULE_TAG) && ModuleCount < 4 && item.unitCount == 1;
             modules.onSlotAddItemEndFunc += (_, __, ___) => Refresh();
             modules.onSlotRemoveItemEndFunc += (_, __, ___) => Refresh();
-            machine.ModifyTag(PercentTag, s => s.Enable().SetInt(300));
             machine.ModifyTag(LiquidTag, s => s.Enable().SetString(Liquid.LIQUID_WATER));
             machine.ModifyTag(DoseTag, s => s.Enable().SetInt(10000));
-            slider.onChanged += value => SetPercent((int)Math.Round(value * 10));
+            slider.onChanged += value => SetPercent((int)Math.Round(value * 10) * 100);
             target.onSlotAddItemEndFunc += (_, __, ___) => Refresh();
             source.onSlotAddItemEndFunc += (_, __, ___) => Refresh();
             target.onSlotRemoveItemEndFunc += (_, __, ___) => Refresh();
@@ -119,7 +122,7 @@ namespace ProbablyStolenMixer
             {
                 // Saves restore the old footprint after the factory runs; rebuild it once on load.
                 machine.SetSpriteAndShapeFromMod(ModEntry.Id, "precision_mixer");
-                slider.SetValue(Percent / 10f);
+                slider.SetValue(Percent / 1000f, notify: false);
                 Refresh();
             };
             machine.onOneSecondItemFunc += (_, __, ___) => Refresh();
@@ -134,7 +137,7 @@ namespace ProbablyStolenMixer
         private int ModuleCount => modules.childItems.FindAll(item => item.IsTag(ModuleHelper.MODULE_TYPE_CHEM)).Count;
         private int Resolution => MeteredMixPlanner.ResolutionMicroliters(ModuleCount);
         private static string Deviation(double fraction, int percent) =>
-            (fraction * 100 - percent / 10.0).ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture);
+            (fraction * 100 - percent / 1000.0).ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture);
 
         private bool Automatic => detectorAvailable && machine.IsTag(AutomaticModeTag) && machine.GetTagReadonly(AutomaticModeTag).GetBool();
         private int Dose => machine.IsTag(DoseTag) ? Math.Max(1, machine.GetTagReadonly(DoseTag).GetInt()) : 10000;
@@ -192,13 +195,16 @@ namespace ProbablyStolenMixer
                 .AddButton(L10n.Text("cancel"), () => dialog?.Close()).Show();
         }
 
-        private int Percent => Math.Max(0, Math.Min(1000, machine.GetTagReadonly(PercentTag).GetInt()));
+        private int Percent => machine.IsTag(PercentTag) ? TargetPercent.Clamp(machine.GetTagReadonly(PercentTag).GetInt())
+            : machine.IsTag(LegacyPercentTag) ? TargetPercent.FromLegacyTenths(machine.GetTagReadonly(LegacyPercentTag).GetInt()) : 30000;
+        private string StepText => TargetPercent.Format(TargetPercent.Step(ModuleCount));
         private string SelectedId => machine.GetTagReadonly(LiquidTag).GetString();
         private int SelectedIndex => Liquid.Liquids.FindIndex(l => l.identifier == SelectedId);
 
-        private void SetPercent(int tenths)
+        private void SetPercent(int thousandths)
         {
-            machine.ModifyTag(PercentTag, s => s.Enable().SetInt(Math.Max(0, Math.Min(1000, tenths))));
+            machine.ModifyTag(PercentTag, s => s.Enable().SetInt(TargetPercent.Clamp(thousandths)));
+            slider.SetValue(Percent / 1000f, notify: false);
             Refresh();
         }
 
@@ -206,34 +212,26 @@ namespace ProbablyStolenMixer
         {
             Refresh();
             if (CustomUIManager.Instance == null || !Automatic) return;
-            string value = Number(Percent / 10.0, "0.0");
+            string value = TargetPercent.Format(Percent);
             CustomUIWindow dialog = null;
             void Apply()
             {
                 Refresh();
                 if (!Automatic) { dialog?.Close(); return; }
-                string text = value.Trim().TrimEnd('%', '％').Trim();
-                if (!double.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-                    CultureInfo.InvariantCulture, out double parsed) || double.IsNaN(parsed) || double.IsInfinity(parsed)
-                    || parsed < 0 || parsed > 100)
+                string error = TargetPercent.Parse(value, ModuleCount, out int parsed);
+                if (error != null)
                 {
-                    dialog?.Get("error")?.SetText(L10n.Text("input_invalid"));
+                    dialog?.Get("error")?.SetText(error == "input_precision"
+                        ? L10n.Text("input_precision", StepText) : L10n.Text("input_invalid"));
                     return;
                 }
-                double tenths = Math.Round(parsed * 10, MidpointRounding.AwayFromZero);
-                if (Math.Abs(parsed * 10 - tenths) > 0.000001)
-                {
-                    dialog?.Get("error")?.SetText(L10n.Text("input_precision"));
-                    return;
-                }
-                SetPercent((int)tenths);
-                slider.SetValue(Percent / 10f);
-                Status("percent_set", Number(Percent / 10.0, "0.0"));
+                SetPercent(parsed);
+                Status("percent_set", TargetPercent.Format(Percent));
                 dialog?.Close();
             }
             dialog = CustomUIManager.Window(ModEntry.Id + ".percent", L10n.Text("input_title"), CustomUIManager.LAYER_PAPER)
                 .UseMachineryStyle().SetSize(400, 230)
-                .AddLabel(L10n.Text("input_hint"))
+                .AddLabel(L10n.Text("input_hint", StepText))
                 .AddInput(L10n.Text("input_placeholder"), value, id: "percent", onTyping: text => value = text)
                 .AddLabel("", "error")
                 .AddButton(L10n.Text("apply"), Apply)
@@ -244,8 +242,7 @@ namespace ProbablyStolenMixer
 
         private void ChangePercent(int delta)
         {
-            SetPercent(Percent + delta);
-            slider.SetValue(Percent / 10f);
+            SetPercent(Percent + delta * TargetPercent.Step(ModuleCount));
         }
 
         private void SelectLiquid(int index)
@@ -339,7 +336,7 @@ namespace ProbablyStolenMixer
             if (index < 0) return;
             Liquid liquid = Liquid.Liquids[index];
             Text(substance, L10n.Text("component_label", L10n.LiquidName(liquid)));
-            Text(percentage, L10n.Text("percent_label", Number(Percent / 10.0, "0.0")));
+            Text(percentage, L10n.Text("percent_label", TargetPercent.Format(Percent)));
             Text(targetInfo, BottleInfo(L10n.Text("target_label"), target.childItem, liquid));
             Text(sourceInfo, BottleInfo(L10n.Text("source_label"), source.childItem, liquid));
             if (TryPlan(out int amount, out double fraction, out string reason))
@@ -390,7 +387,7 @@ namespace ProbablyStolenMixer
             int sourceTotal = s == null ? 0 : WaterHelper.GetTotalVolume(s);
             int[] parts = s == null ? Array.Empty<int>() : WaterHelper.GetLiquidParts(s);
             var plan = MeteredMixPlanner.Plan(total, Amount(t, Liquid.Liquids[index]), WaterHelper.GetTotalCapacity(t),
-                sourceTotal, Amount(s, Liquid.Liquids[index]), Percent / 10.0, ModuleCount,
+                sourceTotal, Amount(s, Liquid.Liquids[index]), Percent / 1000.0, ModuleCount,
                 volume => WaterHelper.SplitProportionally(parts, volume)[index]);
             if (!plan.Success)
             {

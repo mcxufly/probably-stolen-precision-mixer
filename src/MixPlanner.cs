@@ -42,6 +42,7 @@ namespace ProbablyStolenMixer
     public static class MixPlanner
     {
         public const double FractionTolerance = 0.00005;
+        private const double ArithmeticTolerance = 1e-15;
 
         /// <summary>
         /// All amounts are integer microliters. targetAmount and sourceAmount refer to
@@ -50,7 +51,11 @@ namespace ProbablyStolenMixer
         /// validate the game's integer component apportionment before transferring.
         /// </summary>
         public static MixResult Plan(int total, int targetAmount, int capacity,
-            int sourceTotal, int sourceAmount, double percent)
+            int sourceTotal, int sourceAmount, double percent) =>
+            Plan(total, targetAmount, capacity, sourceTotal, sourceAmount, percent, FractionTolerance);
+
+        internal static MixResult Plan(int total, int targetAmount, int capacity,
+            int sourceTotal, int sourceAmount, double percent, double fractionTolerance)
         {
             if (total < 0 || targetAmount < 0 || capacity < 0 || sourceTotal < 0 ||
                 sourceAmount < 0 || targetAmount > total || sourceAmount > sourceTotal ||
@@ -66,7 +71,7 @@ namespace ProbablyStolenMixer
 
             double current = (double)targetAmount / total;
             double desired = percent / 100.0;
-            if (Math.Abs(current - desired) <= FractionTolerance)
+            if (Math.Abs(current - desired) <= fractionTolerance + ArithmeticTolerance)
                 return new MixResult(true, 0, MixFailure.None, current,
                     "The target is already within the requested concentration tolerance.");
 
@@ -87,15 +92,14 @@ namespace ProbablyStolenMixer
             // Permit only floating-point noise at an exact boundary, not a
             // concentration-tolerance-sized shortage. Inverting percent can turn
             // an exact transfer of 2 into 2.0000000000000004, for example.
-            const double arithmeticTolerance = 1e-15;
             if (required > sourceTotal &&
-                Math.Abs(Predict(total, targetAmount, source, sourceTotal) - desired) > arithmeticTolerance)
+                Math.Abs(Predict(total, targetAmount, source, sourceTotal) - desired) > ArithmeticTolerance)
                 return Fail(MixFailure.InsufficientSource, current,
                     "The source does not contain enough fluid for the required transfer.");
 
             long space = (long)capacity - total;
             if (required > space &&
-                Math.Abs(Predict(total, targetAmount, source, (int)space) - desired) > arithmeticTolerance)
+                Math.Abs(Predict(total, targetAmount, source, (int)space) - desired) > ArithmeticTolerance)
                 return Fail(MixFailure.InsufficientCapacity, current,
                     "The target bottle does not have enough space for the required transfer.");
 
@@ -111,7 +115,7 @@ namespace ProbablyStolenMixer
             // smaller transfer when the two predictions are equally accurate.
             int transfer = lowerError <= upperError ? lower : upper;
             double predicted = lowerError <= upperError ? lowerFraction : upperFraction;
-            if (Math.Abs(predicted - desired) > FractionTolerance)
+            if (Math.Abs(predicted - desired) > fractionTolerance + ArithmeticTolerance)
                 return Fail(MixFailure.PrecisionLimit, current,
                     "No neighboring integer-microliter transfer reaches the requested concentration tolerance.");
 

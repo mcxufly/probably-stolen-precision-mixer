@@ -70,14 +70,24 @@ public static class MeteredMixTests
             int transfer = MeteredMixPlanner.ResolutionMicroliters(modules);
             double desired = Desired(100000, 0, transfer, transfer, transfer);
             var result = PurePlan(100000, 0, 100000 + transfer, transfer, true, desired, modules);
-            // One microliter is already inside the existing no-op tolerance at this total.
-            Equal(modules == 4 ? 0 : transfer, result.TransferMicroliters, "exact resource boundary");
+            Equal(transfer, result.TransferMicroliters, "exact resource boundary");
             Check(result.Success, "exact boundary must succeed");
         }
     }
 
     private static void NoOpAndNoImprovement()
     {
+        // 50.000% and 50.001% must be distinct settings with four modules.
+        var fine = PurePlan(1000000, 500000, 1100000, 100000, true, 50.001, 4);
+        Transfer(fine, 20, 1000000, 500000, true, 50.001, 4);
+        Check(PurePlan(1000020, 500020, 1100000, 99980, true, 50.001, 4).IsNoOp, "no repeat dose");
+        foreach (int component in new[] { 500005, 500015 })
+            Check(PurePlan(1000000, component, 1000000, 0, true, 50.001, 4).IsNoOp, "inclusive half-step");
+        foreach (int component in new[] { 500004, 500016 })
+            Failure(PurePlan(1000000, component, 1000000, 0, true, 50.001, 4), MixFailure.EmptySource);
+        // The no-op threshold is not a hard limit on the accuracy of a useful transfer.
+        Transfer(PurePlan(20000, 0, 20100, 100, true, 0.003, 4), 1, 20000, 0, true, 0.003, 4);
+
         var noOp = MeteredMixPlanner.Plan(100000, 50004, 100000, 0, 0, 50, 0,
             _ => throw new Exception("no-op must not apportion source"));
         Check(noOp.IsNoOp, "existing tolerance remains a no-op");

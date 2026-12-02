@@ -32,7 +32,7 @@ namespace ProbablyStolenMixer
             Func<int, int> transferredComponent)
         {
             MixResult analytic = MixPlanner.Plan(total, targetAmount, capacity,
-                sourceTotal, sourceAmount, percent);
+                sourceTotal, sourceAmount, percent, moduleCount >= 4 ? 0.000005 : MixPlanner.FractionTolerance);
             if ((!analytic.Success && analytic.Failure != MixFailure.PrecisionLimit) || analytic.IsNoOp)
                 return analytic;
 

@@ -2,8 +2,8 @@ item_name,Precision Mixer
 item_description,"Manual dosing needs no analyzer; automatic concentration mixing requires an owned chemical scanner. Chemical modules improve dosing from 10 mL to 1 µL. No battery. Dr. Jackson sells at most one per run."
 item_flavor,Every drop in its proper place.
 enter_percent,Enter percentage (%)
-decrease_percent,-0.1%
-increase_percent,+0.1%
+decrease_percent,-{0}%
+increase_percent,+{0}%
 refresh_preview,Refresh
 start_mix,Mix
 panel_target,Target bottle
@@ -28,10 +28,10 @@ bottle_volume,{0}: {1} mL (composition not analyzed)
 manual_preview,Requested {1} mL / step {2} mL → actual {0} mL. No analysis.
 manual_complete,Transferred {0} mL. No concentration analysis.
 input_title,Target percentage (%)
-input_hint,Unit: % | Range: 0–100 | Step: 0.1%
+input_hint,Range: 0–100% | Current input step: {0}%
 input_placeholder,For example: 30 or 12.5
 input_invalid,Enter a number from 0 to 100 (e.g. 30 or 12.5).
-input_precision,Use at most one decimal place (0.1% steps).
+input_precision,Use multiples of {0}% with the installed modules.
 apply,Apply
 cancel,Cancel
 percent_set,Target percentage set to {0}%.
@@ -68,5 +68,5 @@ help_close,Close
 help_manual,Dosing only: enter mL manually. No composition or concentration analysis. Empty target bottles are allowed.
 help_detector,Automatic: requires an owned full chem_scanner. Test strips/aquascan do not qualify. Losing it forces dosing-only mode.
 help_dose,"Doses round DOWN to whole steps: at 10 mL resolution, 23 mL becomes 20 mL. Shortage or insufficient space never causes a partial transfer."
-help_modules,0–4 chemical modules give 10 / 5 / 1 / 0.1 / 0.001 mL steps. Modules lock on installation and are lost when the machine is discarded.
+help_modules,Dose steps (0–4 modules): 10 / 5 / 1 / 0.1 / 0.001 mL. Target steps: 0–1 modules: 0.1%; 2–3: 0.01%; 4: 0.001%. Modules lock on installation and are lost with the machine.
 help_stock,Jackson: one purchase per run; 25% daily stock chance. Revisiting/reloading cannot reroll a day. No restock after sale/disposal. Old purchase history cannot be recovered.

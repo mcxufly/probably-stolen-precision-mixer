@@ -2,6 +2,28 @@ using ProbablyStolenMixer;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("module-gated percentage input and legacy values", () =>
+    {
+        for (int level = 0; level <= 4; level++)
+        {
+            Equal(new[] { 100, 100, 10, 10, 1 }[level], TargetPercent.Step(level), "step in thousandths");
+            foreach (var (text, expected, minLevel) in new[] {
+                ("0", 0, 0), ("100%", 100000, 0), (" 12.5000 ％ ", 12500, 0),
+                ("12.55", 12550, 2), ("12.555", 12555, 4), ("0.001", 1, 4), ("99.999", 99999, 4) })
+            {
+                string? error = TargetPercent.Parse(text, level, out int value);
+                if (level < minLevel) Equal("input_precision", error!, "reject precision above tier");
+                else { Check(error == null, "valid input rejected"); Equal(expected, value, "exact target"); }
+            }
+            foreach (string text in new[] { "100.001", "-0.001", "12.5551", "12,55", "1e1", "NaN", "", "10%%" })
+                Check(TargetPercent.Parse(text, level, out _) != null, "reject invalid input: " + text);
+        }
+        for (int old = 0; old <= 1000; old++)
+            Equal(old * 100, TargetPercent.FromLegacyTenths(old), "legacy target kept at same percentage");
+        Equal("12.555", TargetPercent.Format(12555), "no fine digits lost on display");
+        Equal(100000, TargetPercent.Clamp(100001), "step up at upper bound");
+        Equal(0, TargetPercent.Clamp(-1), "step down at lower bound");
+    }),
     ("dilution preserves component amount", () =>
     {
         var result = MixPlanner.Plan(1000, 800, 3000, 2000, 0, 40);

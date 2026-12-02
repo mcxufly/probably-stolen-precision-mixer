@@ -2,8 +2,8 @@ item_name,精密配比机
 item_description,仅掺杂可手动加入液体；自动浓度配比需持有化学检测仪。化学模组将计量步长从10mL提升至1µL。无需电池，博士每局最多出售一台。
 item_flavor,让每一滴都恰到好处。
 enter_percent,填写比例 (%)
-decrease_percent,-0.1%
-increase_percent,+0.1%
+decrease_percent,-{0}%
+increase_percent,+{0}%
 refresh_preview,刷新预览
 start_mix,开始配比
 panel_target,待处理瓶
@@ -28,10 +28,10 @@ bottle_volume,{0}：{1}mL（不分析成分）
 manual_preview,设定{1}mL，步长{2}mL → 实际加入{0}mL；不分析成分。
 manual_complete,已加入{0}mL，未进行浓度检测。
 input_title,填写目标比例 (%)
-input_hint,单位：%　范围：0–100　精度：0.1%
+input_hint,范围：0–100%　当前输入步长：{0}%
 input_placeholder,例如：30 或 12.5
 input_invalid,请输入0到100之间的数字，例如30或12.5。
-input_precision,当前精度为0.1%，请最多输入一位小数。
+input_precision,当前模组仅允许按 {0}% 的步长设定。
 apply,应用
 cancel,取消
 percent_set,目标比例已设置为{0}%。
@@ -68,5 +68,5 @@ help_close,关闭
 help_manual,仅掺杂：手动填写加入量mL，不检测成分或浓度，允许空的待处理瓶。
 help_detector,自动配比：须拥有完整化学检测仪chem_scanner；试纸和水质扫描器无效。失去仪器会切回仅掺杂。
 help_dose,加入量按步长向下取整。例如10mL步长时设定23mL，实际加入20mL。缺料或空间不足不会部分转移。
-help_modules,化学模组0至4个对应10 / 5 / 1 / 0.1 / 0.001mL步长；安装后锁定，丢弃机器会失去模组。
+help_modules,0至4个模组对应10 / 5 / 1 / 0.1 / 0.001mL加料步长。目标比例步长：0–1个为0.1%，2–3个为0.01%，4个为0.001%。安装后锁定，丢弃机器会失去模组。
 help_stock,博士每局限购一台，每日25%概率上架。同一天重进或读档不重抽；买后卖掉或丢弃不补货。旧版购买历史无法追溯。
