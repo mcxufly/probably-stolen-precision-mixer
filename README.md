@@ -2,7 +2,7 @@
 
 Source: https://github.com/mcxufly/probably-stolen-precision-mixer · [Releases](https://github.com/mcxufly/probably-stolen-precision-mixer/releases) · [Steam Workshop / 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3834261506) · [Publishing / 发布说明](publishing/README.md)
 
-《深空当铺：可能是偷的》Mod，当前开发版本 0.2.7。按本机 Steam build 26525552 的真实程序集编译。兼容版本填写 Unity `PlayerSettings.bundleVersion` / `Application.version`：`0.46D`；游戏内部显示字符串 `VERSION 100-Rev13` 不用于模组兼容性匹配。
+《深空当铺：可能是偷的》Mod，当前版本 0.2.7。按本机 Steam build 26525552 的真实程序集编译。兼容版本填写 Unity `PlayerSettings.bundleVersion` / `Application.version`：`0.46D`；游戏内部显示字符串 `VERSION 100-Rev13` 不用于模组兼容性匹配。
 
 ## 许可证 / License
 
@@ -10,7 +10,7 @@ Copyright (C) 2026 XuFly。项目的原创源码、脚本、文档、翻译和�
 
 本程序可在 GPL v3 条件下修改、再分发，不提供担保。分发修改版时，请遵守许可证的源码提供、相同许可、保留声明及标注修改等要求。
 
-Corresponding source for version 0.2.2, including build instructions and the reproducible art script, is available as `PrecisionMixer-0.2.2-source.zip` at [v0.2.2](https://github.com/mcxufly/probably-stolen-precision-mixer/releases/tag/v0.2.2), or from [the source tag](https://github.com/mcxufly/probably-stolen-precision-mixer/tree/v0.2.2). This mod is free software under GPL version 3 only and comes without warranty.
+Corresponding source for version 0.2.7, including build instructions and the reproducible art script, is available as `PrecisionMixer-0.2.7-source.zip` at [v0.2.7](https://github.com/mcxufly/probably-stolen-precision-mixer/releases/tag/v0.2.7), or from [the source tag](https://github.com/mcxufly/probably-stolen-precision-mixer/tree/v0.2.7). This mod is free software under GPL version 3 only and comes without warranty.
 
 ## 安装
 
@@ -109,11 +109,12 @@ Probably Stolen/
 - 本机游戏程序集编译：0 警告、0 错误。
 - 25 组基础测试通过，覆盖按模组数校验目标比例、旧比例换算，以及 10,000 个资源/容量精确边界组合及 225 个混合配比组合。
 - 新增8组计量升级测试，覆盖全部5档、重复操作、取整、容量/缺料边界、500组随机案例和大整数；调用真实游戏 `WaterHelper.SplitProportionally` 验证9,992组混合液在各档的体积守恒、预测一致及升级准确度不倒退。
-- 成分补足另有 29,034 个真实游戏分液对照，覆盖目标已满、稀混合液、整数取整非单调、容量与各档步长；另测 25% 原料示例、大整数和极稀搜索上限。尚未在运行中的游戏窗口验收新模式。
+- 成分补足另有 29,034 个真实游戏分液对照，覆盖目标已满、稀混合液、整数取整非单调、容量与各档步长；另测 25% 原料示例、大整数和极稀搜索上限。测试存档已验证成分补足成功与无法精确补足时不耗料。
 - 调用真实游戏 `ModScanner` 检查发布目录：没有额外能力声明需求，没有拒绝项。
-- 中英文各84条文案的键名、占位符及源码引用检查通过；本地化检查命令：`python verification/check_localization.py`。
+- 中英文各81条文案的键名、占位符及源码引用检查通过；本地化检查命令：`python verification/check_localization.py`。
 - 仅掺杂容量/缺料/步长/整数上限及博士每日抽取/买后永不补货策略自动测试通过。用户已确认本次0.2.2更新测试通过；未逐项报告检测仪丢失后的UI清理、实际交易限购与每种存档边界的测试结果。
-- 按未发布开发版处理：直接移除电池槽，不保留旧电池回收或旧存储布局兼容。测试过旧版本的存档请先取出旧机器中的物品并重新生成机器，或使用新测试存档。
+- 0.2.7 在测试存档的定量加液模式下，用同一只 4×4 桶在接收瓶槽和原料瓶槽各装卸 10 次，累计漂移均为 0 像素。
+- 早期未发布开发版：直接移除电池槽，不保留旧电池回收或旧存储布局兼容。测试过旧版本的存档请先取出旧机器中的物品并重新生成机器，或使用新测试存档。
 - 四种容器贴图的选择与放入/取出状态序列检查通过；`python3 verification/check_sprites.py` 独立校验48×48尺寸、共同透明轮廓、游戏实际采样坐标的完整3×3占格，以及两工位的独立状态变化。可追加 `dist/PrecisionMixer` 参数检查构建产物。
 - 用户已确认v0.1.8的化学模组相关游戏内测试没有问题，并于2026-11-09明确确认本次v0.2.2已测试通过。这不等同于全部UI、旧存档与旋转摆放等边界均逐项验收。
 

@@ -1,10 +1,10 @@
 # Publishing / 发布
 
 - Repository: https://github.com/mcxufly/probably-stolen-precision-mixer
-- Release: https://github.com/mcxufly/probably-stolen-precision-mixer/releases/tag/v0.2.2
+- Release: https://github.com/mcxufly/probably-stolen-precision-mixer/releases/tag/v0.2.7
 - Existing public Workshop item: https://steamcommunity.com/sharedfiles/filedetails/?id=3834261506
 
-Version0.2.2 adds a full3×3 footprint, original48px four-state art, and footprint restoration on load. It also includes the dual-mode/analyzer gate and Jackson stock changes since the last public release0.1.9. Release notes: `RELEASE-v0.2.2.md`.
+Version 0.2.7 adds component-volume top-up, finer percentage entry, sub-mL input fixes and a compact three-mode interface. Release notes: `RELEASE-v0.2.7.md`.
 
 ## Build and validate
 
@@ -21,7 +21,7 @@ Run the algorithm and real-game API checks described in the root README. Only `d
 
 ## GitHub
 
-Keep the manifest, documentation, `v0.2.2` tag, release and archive names in sync. Attach `PrecisionMixer-0.2.2.zip` plus `PrecisionMixer-0.2.2-source.zip`; the latter must contain tracked original sources, resources, reproducible art/build scripts, LICENSE and NOTICE. Preserve older tags. Verify the public release status and downloaded archive hashes after upload.
+Keep the manifest, documentation, `v0.2.7` tag, release and archive names in sync. Attach `PrecisionMixer-0.2.7.zip` plus `PrecisionMixer-0.2.7-source.zip`; the latter must contain tracked original sources, resources, reproducible art/build scripts, LICENSE and NOTICE. Preserve older tags. Verify the public release status and downloaded archive hashes after upload.
 
 ## Steam Workshop
 
@@ -37,4 +37,4 @@ After upload, verify the public item page, creator, App, preview, bilingual desc
 
 ## Test status
 
-The build, algorithms, real game fluid allocation, manifest compatibility, sprite sampling and native scanner are automatically checked. The user explicitly confirmed successful testing of the0.2.2 update on2026-11-09, in addition to the earlier0.1.8 chemical-module confirmation. This is not a claim that every UI/save-load/rotated-placement boundary was individually tested.
+Automated checks cover algorithms, real-game fluid allocation, localizations, sprites, compatibility and the native scanner. In a live test save, a 4×4 barrel was inserted and removed ten times per slot in fixed-dose mode with zero cumulative window drift. This is not exhaustive UI or save coverage.

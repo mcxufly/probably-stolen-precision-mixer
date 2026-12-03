@@ -20,7 +20,7 @@ title(132, '3 x 3  /  NATIVE 48px ART', 22, '#a4ae96')
 with Image.open(root / 'assets/Textures/Items/precision_mixer_both.png') as sprite:
     enlarged = sprite.resize((432, 432), Image.Resampling.NEAREST)
     canvas.paste(enlarged, (168, 174), enlarged)
-title(636, 'MANUAL DOSING  /  AUTO MIXING', 24, '#bcc4a8')
+title(636, 'DOSING  /  RATIO MIXING  /  TOP-UP', 24, '#bcc4a8')
 title(682, f'PROBABLY STOLEN  |  v{version}', 22, '#7f8b82')
 output = root / 'publishing/workshop-preview.png'
 canvas.save(output)
